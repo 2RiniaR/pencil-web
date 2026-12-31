@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "if [ \"$VERCEL\" = 1 ]; then unlink public/blog && cp -R blog public/blog; fi",
     "build": "next build",
     "start": "next start",
     "eslint": "eslint .",

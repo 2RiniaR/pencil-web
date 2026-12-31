@@ -42,7 +42,7 @@ publishedAt: "2026-12-31"
 | --- | --- |
 | `/` | `libs/articles.ts`が記事を新しい順に並べ、`app/page.tsx`が一覧を生成します。 |
 | `/pages/<slug>` | ビルド時に`app/pages/[slug]/page.tsx`が記事を読み、`libs/markdown.tsx`が本文を整形します。外部リンクの情報はネットワーク経由で取得します。 |
-| `/blog/<slug>/img/...` | `public/blog`から`blog`へのシンボリックリンクで画像を配信します。 |
+| `/blog/<slug>/img/...` | 手元では`public/blog`から`blog`へのリンクで画像を配信します。Vercelでは配信ファイルの収集時にリンク先が重複するため、ビルド前にリンクを記事フォルダのコピーに置き換えます。 |
 | `/og/<slug>` | 共有用の画像をリクエスト時に生成します。サムネイルとアイコンは公開サイトから取得します。 |
 
 旧記事URLの転送先は`next.config.js`、サイト名や共有先URLは`libs/const.ts`にあります。
