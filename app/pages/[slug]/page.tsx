@@ -11,9 +11,7 @@ type Props = {
 
 export const generateStaticParams = async () => {
   const slugs = await getAllSlugs();
-  return slugs.map((slug) => ({
-    slug
-  }));
+  return slugs.map((slug) => ({ slug }));
 };
 
 export const generateMetadata = async ({ params }: Props) => {
@@ -23,7 +21,7 @@ export const generateMetadata = async ({ params }: Props) => {
     title: `${article.title} - ${siteName}`,
     description: article.description,
     openGraph: {
-      url: siteUrl,
+      url: `/pages/${slug}`,
       title: `${article.title} - ${siteName}`,
       description: article.description,
       siteName: siteName,

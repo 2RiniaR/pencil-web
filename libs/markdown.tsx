@@ -1,5 +1,5 @@
 import { marked } from "marked";
-import { load } from "cheerio";
+import { DomUtils } from "htmlparser2";
 import hljs from "highlight.js";
 import "highlight.js/styles/hybrid.css";
 import parse, { Element, HTMLReactParserOptions, domToReact, DOMNode } from "html-react-parser";
@@ -7,48 +7,6 @@ import sanitizeHtml from "sanitize-html";
 import Image from "next/image";
 import { processEmbeds, hasTwitterEmbed } from "./embed";
 import styles from "~/components/ArticleBody.module.scss";
-
-const formatMarkdownHtml = (html: string) => {
-  const $ = load(html);
-
-  const parseLanguageClass = (lang?: string): { language: string; filename: string | null } => {
-    if (!lang) return { language: "", filename: null };
-
-    // "language-typescript:route.tsx" -> { language: "typescript", filename: "route.tsx" }
-    const cleaned = lang.replace(/^language-/, "");
-    if (cleaned.includes(":")) {
-      const [language, filename] = cleaned.split(":");
-      return { language, filename };
-    }
-    return { language: cleaned, filename: null };
-  };
-
-  const highlight = (text: string, language: string) => {
-    if (!language) return text;
-
-    try {
-      return hljs.highlight(text, { language }).value;
-    } catch {
-      return hljs.highlightAuto(text).value;
-    }
-  };
-
-  $("pre code").each((_, elm) => {
-    const langClass = $(elm).attr("class");
-    const { language, filename } = parseLanguageClass(langClass);
-    const highlighted = highlight($(elm).text(), language);
-    $(elm).html(highlighted);
-
-    // ファイル名がある場合、preの前にファイル名要素を追加
-    if (filename) {
-      const $pre = $(elm).parent("pre");
-      $pre.wrap(`<div class="${styles.fileRoot}"></div>`);
-      $pre.before(`<span class="${styles.filename}">${filename}</span>`);
-    }
-  });
-
-  return $.html();
-};
 
 const parseMarkdownContent = (content: string) => {
   const cleanedContent = sanitizeHtml(content, {
@@ -74,16 +32,35 @@ const parseMarkdownContent = (content: string) => {
       blockquote: ["class", "data-*"]
     },
     allowedIframeHostnames: ["www.youtube.com", "youtube.com", "www.youtube-nocookie.com", "player.vimeo.com"]
-  })
-    .replace(/<html[^>]*>/gi, "")
-    .replace(/<\/html>/gi, "")
-    .replace(/<head[^>]*>[\s\S]*?<\/head>/gi, "")
-    .replace(/<body[^>]*>/gi, "")
-    .replace(/<\/body>/gi, "");
+  });
 
   const options: HTMLReactParserOptions = {
     replace: (domNode) => {
       if (domNode instanceof Element) {
+        if (domNode.name === "pre") {
+          const [code] = domNode.children;
+          if (!(code instanceof Element) || code.name !== "code") return;
+          const [language, filename] = (code.attribs.class ?? "").replace(/^language-/, "").split(":");
+          if (!language) return;
+          const text = DomUtils.textContent(code);
+          const highlighted = hljs.getLanguage(language)
+            ? hljs.highlight(text, { language })
+            : hljs.highlightAuto(text);
+          const block = (
+            <pre>
+              <code className={code.attribs.class}>{parse(highlighted.value)}</code>
+            </pre>
+          );
+          return filename ? (
+            <div className={styles.fileRoot}>
+              <span className={styles.filename}>{filename}</span>
+              {block}
+            </div>
+          ) : (
+            block
+          );
+        }
+
         if (domNode.name === "img") {
           const { src, alt, width, height, class: className } = domNode.attribs;
 
@@ -116,6 +93,7 @@ const parseMarkdownContent = (content: string) => {
           const isExternal = href?.startsWith("http");
           return (
             <a
+              className={domNode.attribs.class}
               href={href}
               target={isExternal ? "_blank" : undefined}
               rel={isExternal ? "noopener noreferrer" : undefined}
@@ -142,8 +120,7 @@ export async function renderMarkdown(markdown: string, slug: string): Promise<Re
   });
 
   const html = await marked(processedMarkdown);
-  const formattedHtml = formatMarkdownHtml(html);
-  const embedProcessedHtml = await processEmbeds(formattedHtml);
+  const embedProcessedHtml = await processEmbeds(html);
 
   return {
     content: parseMarkdownContent(embedProcessedHtml),

@@ -1,4 +1,4 @@
-export const siteUrl = "https://2riniar.com";
+export const siteUrl = "https://www.2riniar.com";
 export const siteDomain = "2riniar.com";
 export const siteName = "りにあの自由時間";
 export const siteDescription =

@@ -1,10 +1,10 @@
-import { load } from "cheerio";
+import { DomUtils, parseDocument } from "htmlparser2";
 import { OgpData } from "./types";
 
 /**
  * URLからOGP情報を取得する
  */
-export async function fetchOgpData(url: string): Promise<OgpData> {
+async function fetchOgpData(url: string): Promise<OgpData> {
   try {
     const response = await fetch(url, {
       headers: {
@@ -17,22 +17,20 @@ export async function fetchOgpData(url: string): Promise<OgpData> {
       throw new Error(`HTTP ${response.status}`);
     }
 
-    const html = await response.text();
-    const $ = load(html);
+    const { children } = parseDocument(await response.text());
+    const tags = DomUtils.getElementsByTagName("meta", children);
+    const meta = (key: string) =>
+      tags.find(({ attribs }) => (attribs.property ?? attribs.name) === key)?.attribs.content;
 
     return {
       title:
-        $('meta[property="og:title"]').attr("content") ||
-        $('meta[name="twitter:title"]').attr("content") ||
-        $("title").text() ||
+        meta("og:title") ||
+        meta("twitter:title") ||
+        DomUtils.textContent(DomUtils.getElementsByTagName("title", children)) ||
         url,
-      description:
-        $('meta[property="og:description"]').attr("content") ||
-        $('meta[name="twitter:description"]').attr("content") ||
-        $('meta[name="description"]').attr("content") ||
-        "",
-      image: $('meta[property="og:image"]').attr("content") || $('meta[name="twitter:image"]').attr("content") || null,
-      siteName: $('meta[property="og:site_name"]').attr("content") || extractDomain(url),
+      description: meta("og:description") || meta("twitter:description") || meta("description") || "",
+      image: meta("og:image") || meta("twitter:image") || null,
+      siteName: meta("og:site_name") || extractDomain(url),
       url
     };
   } catch {
@@ -61,7 +59,7 @@ function extractDomain(url: string): string {
 /**
  * リンクカードのHTMLを生成する
  */
-export function generateLinkCard(ogp: OgpData): string {
+function generateLinkCard(ogp: OgpData): string {
   const title = escapeHtml(truncate(ogp.title, 100));
   const description = escapeHtml(truncate(ogp.description, 120));
   const siteName = escapeHtml(ogp.siteName || "");

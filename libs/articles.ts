@@ -29,21 +29,14 @@ export function getTypeColor(type: ArticleType): string {
   return typeColors[type];
 }
 
-export async function getArticleList(): Promise<ArticleContent[]> {
+export async function getAllSlugs(): Promise<string[]> {
   const dirs = await fs.readdir(BLOG_DIR, { withFileTypes: true });
-  const articles: ArticleContent[] = [];
+  return dirs.filter((dir) => dir.isDirectory()).map((dir) => dir.name);
+}
 
-  for (const dir of dirs) {
-    if (!dir.isDirectory()) continue;
-
-    try {
-      const article = await getArticleBySlug(dir.name);
-      articles.push(article);
-    } catch {
-      // main.md が存在しないディレクトリはスキップ
-    }
-  }
-
+export async function getArticleList(): Promise<ArticleContent[]> {
+  const slugs = await getAllSlugs();
+  const articles = await Promise.all(slugs.map(getArticleBySlug));
   return articles.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
 }
 
@@ -79,9 +72,4 @@ export async function getArticleBySlug(slug: string): Promise<ArticleContent> {
     publishedAt: data.publishedAt,
     body: content
   };
-}
-
-export async function getAllSlugs(): Promise<string[]> {
-  const articles = await getArticleList();
-  return articles.map((a) => a.slug);
 }

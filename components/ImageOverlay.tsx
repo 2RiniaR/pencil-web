@@ -4,17 +4,15 @@ import styles from "./ImageOverlay.module.scss";
 type Props = {
   src: string;
   alt: string;
-  isOpen: boolean;
   onClose: () => void;
 };
 
-export const ImageOverlay = ({ src, alt, isOpen, onClose }: Props) => {
+export const ImageOverlay = ({ src, alt, onClose }: Props) => {
   const [scale, setScale] = useState(1);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [lastTouchDistance, setLastTouchDistance] = useState(0);
-  const imageRef = useRef<HTMLImageElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
 
   const resetTransform = useCallback(() => {
@@ -113,18 +111,11 @@ export const ImageOverlay = ({ src, alt, isOpen, onClose }: Props) => {
   }, []);
 
   useEffect(() => {
-    if (isOpen) {
-      document.addEventListener("keydown", handleKeyDown);
-      document.addEventListener("mousemove", handleMouseMove);
-      document.addEventListener("mouseup", handleMouseUp);
-      document.body.style.overflow = "hidden";
-      resetTransform();
-
-      // オーバーレイにフォーカスを当てる
-      if (overlayRef.current) {
-        overlayRef.current.focus();
-      }
-    }
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousemove", handleMouseMove);
+    document.addEventListener("mouseup", handleMouseUp);
+    document.body.style.overflow = "hidden";
+    overlayRef.current?.focus();
 
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
@@ -132,9 +123,7 @@ export const ImageOverlay = ({ src, alt, isOpen, onClose }: Props) => {
       document.removeEventListener("mouseup", handleMouseUp);
       document.body.style.overflow = "";
     };
-  }, [isOpen, handleKeyDown, handleMouseMove, handleMouseUp, resetTransform]);
-
-  if (!isOpen) return null;
+  }, [handleKeyDown, handleMouseMove, handleMouseUp]);
 
   return (
     <div
@@ -162,7 +151,6 @@ export const ImageOverlay = ({ src, alt, isOpen, onClose }: Props) => {
           onTouchEnd={handleTouchEnd}
         >
           <img
-            ref={imageRef}
             src={src}
             alt={alt}
             className={styles.image}

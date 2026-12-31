@@ -1,7 +1,7 @@
 import React from "react";
 import { Metadata } from "next";
-import "node_modules/destyle.css/destyle.css";
-import "styles/default.scss";
+import "destyle.css/destyle.css";
+import "~/styles/default.scss";
 import { siteDescription, siteName, siteUrl, twitterId } from "~/libs/const";
 
 export const metadata: Metadata = {

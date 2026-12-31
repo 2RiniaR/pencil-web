@@ -17,12 +17,3 @@ export type OgpData = {
   siteName: string | null;
   url: string;
 };
-
-/**
- * 埋め込み処理結果
- */
-export type EmbedResult = {
-  type: EmbedType;
-  html: string;
-  originalUrl: string;
-};

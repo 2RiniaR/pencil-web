@@ -1,4 +1,4 @@
-import { load } from "cheerio";
+import { DomUtils, parseDocument } from "htmlparser2";
 import { EmbedType } from "./types";
 import { detectEmbedType, isHttpUrl } from "./detector";
 import { generateYouTubeEmbed } from "./youtube";
@@ -11,45 +11,22 @@ import { generateLinkCardEmbed } from "./linkcard";
  * 単独行にURLのみが含まれる<p>タグを対象とする
  */
 export async function processEmbeds(html: string): Promise<string> {
-  const $ = load(html);
+  const document = parseDocument(html);
+  const paragraphs = DomUtils.getElementsByTagName("p", document.children);
+  await Promise.all(
+    paragraphs.map(async (paragraph) => {
+      const text = DomUtils.textContent(paragraph).trim();
+      if (!isHttpUrl(text)) return;
 
-  // 単独URLを含む<p>タグを収集
-  type EmbedTarget = { index: number; url: string };
-  const embedTargets: EmbedTarget[] = [];
-  const pElements = $("p").toArray();
+      const links = DomUtils.getElementsByTagName("a", paragraph.children);
+      const url = links.length === 1 ? (links[0].attribs.href ?? text) : text;
+      if (!isHttpUrl(url)) return;
 
-  pElements.forEach((elem, index) => {
-    const $p = $(elem);
-    const text = $p.text().trim();
-
-    // 子要素が単一の<a>タグで、テキストがURLと一致する場合
-    // または、テキストが単独のURLの場合
-    if (isHttpUrl(text)) {
-      // <a>タグでラップされている場合のURL取得
-      const $a = $p.find("a");
-      const url = $a.length === 1 ? $a.attr("href") || text : text;
-
-      if (isHttpUrl(url)) {
-        embedTargets.push({ index, url });
-      }
-    }
-  });
-
-  // 並列でURL埋め込みを処理
-  const embedPromises = embedTargets.map(async ({ index, url }) => {
-    const embedHtml = await generateEmbedHtml(url);
-    return { index, embedHtml };
-  });
-
-  const results = await Promise.all(embedPromises);
-
-  // 結果を反映（逆順で処理してインデックスがずれないようにする）
-  results.sort((a, b) => b.index - a.index);
-  for (const { index, embedHtml } of results) {
-    $(pElements[index]).replaceWith(embedHtml);
-  }
-
-  return $.html();
+      const embed = await generateEmbedHtml(url);
+      DomUtils.replaceElement(paragraph, parseDocument(embed).children[0]);
+    })
+  );
+  return DomUtils.getInnerHTML(document);
 }
 
 /**
@@ -66,7 +43,6 @@ async function generateEmbedHtml(url: string): Promise<string> {
       return generateTwitterEmbed(url);
 
     case EmbedType.General:
-    default:
       return generateLinkCardEmbed(url);
   }
 }

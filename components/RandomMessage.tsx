@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import dynamic from "next/dynamic";
 import { chooseRandom } from "~/libs/util";
 
 const messages = [
@@ -13,12 +14,9 @@ const messages = [
   "nice security, isn't it? :D" // isOddAPIから引用 https://isoddapi.studio.site/
 ];
 
-export const RandomMessage = () => {
-  const [message, setMessage] = useState<string>("...");
+function Message() {
+  const [message] = useState(() => chooseRandom(messages));
+  return message;
+}
 
-  useEffect(() => {
-    setMessage(chooseRandom(messages));
-  }, []);
-
-  return <>{message}</>;
-};
+export const RandomMessage = dynamic(() => Promise.resolve(Message), { ssr: false });

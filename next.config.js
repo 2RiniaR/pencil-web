@@ -1,11 +1,7 @@
-/* eslint-env node */
-
-const path = require("path");
-
 module.exports = {
   reactStrictMode: true,
   sassOptions: {
-    includePaths: [path.join(__dirname, "styles")]
+    loadPaths: [`${__dirname}/styles`]
   },
   async redirects() {
     return [
