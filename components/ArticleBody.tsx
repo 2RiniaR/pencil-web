@@ -73,12 +73,7 @@ export const ArticleBody = ({ parsedContent, hasTwitterEmbed }: Props) => {
     <>
       <div className={styles.body}>{enhancedContent}</div>
       {overlayImage && (
-        <ImageOverlay
-          src={overlayImage.src}
-          alt={overlayImage.alt}
-          isOpen={!!overlayImage}
-          onClose={() => setOverlayImage(null)}
-        />
+        <ImageOverlay src={overlayImage.src} alt={overlayImage.alt} onClose={() => setOverlayImage(null)} />
       )}
     </>
   );
